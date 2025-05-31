@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="pt-BR">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Esperança@jus.br | CNJ - Preenchimento de Solicitação</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
+        <link rel="stylesheet" href="/static/styles.css" />
+    </head>
+    <body>
+        <!-- Hidden audio output element for WebRTC -->
+        <audio id="audio-output" style="display: none"></audio>
+
+        <!-- Error toast (will be created by JavaScript if needed) -->
+        <div id="error-toast" class="toast" style="display: none"></div>
+
+        <div class="header">
+            <h1>Esperança@jus.br | CNJ</h1>
+            <p>Preenchimento Inteligente de Solicitação • Vamos preencher juntos através de conversação!</p>
+        </div>
+
+        <!-- Control buttons -->
+        <div id="top-controls" class="top-controls">
+            <button id="connectButton" class="control-button connect-button">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path
+                        d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"
+                    />
+                </svg>
+                <span id="connectButtonText">Conectar</span>
+            </button>
+
+            <div id="connectionStatus" class="connection-status">
+                <span class="status-dot"></span>
+                <span id="statusText">Desconectado</span>
+            </div>
+        </div>
+
+        <!-- Form Container -->
+        <div id="formContainer">
+            <h2>📋 Campos do Formulário</h2>
+            <div class="summary-stats">
+                <div class="stat-card">
+                    <div class="stat-number total-count" id="totalFields">0</div>
+                    <div class="stat-label">Total de Campos</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number filled-count" id="filledFields">0</div>
+                    <div class="stat-label">Campos Preenchidos</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number empty-count" id="emptyFields">0</div>
+                    <div class="stat-label">Campos Pendentes</div>
+                </div>
+            </div>
+            <div id="form-fields-container">
+                <p class="placeholder-text">Os campos do formulário aparecerão aqui após iniciar a chamada.</p>
+            </div>
+            <button id="exportPdfButton" class="export-btn-prominent">📄 Exportar Formulário para PDF</button>
+        </div>
+
+        <!-- Chat Container -->
+        <div id="app-container">
+            <div id="chat-container" class="chat-container">
+                <div id="welcome-state" class="welcome-state">
+                    <div id="status" class="status">Pronto para começar.</div>
+                    <div id="welcome-message">
+                        <h3>Conversa</h3>
+                        <p>Clique no botão "Conectar" acima para iniciar.</p>
+                    </div>
+                </div>
+                <!-- Chat messages will be created dynamically by JavaScript -->
+            </div>
+        </div>
+
+        <!-- Only the essential script -->
+        <script src="/static/script.js"></script>
+        <script>
+            // RTC Configuration will be injected here by the server
+            window.RTC_CONFIG = __RTC_CONFIGURATION__;
+
+            // Log initialization
+            console.log("[INIT] Esperança@jus.br | CNJ - Realtime Form Filler initialized");
+            console.log("[CONFIG] RTC Configuration loaded:", window.RTC_CONFIG);
+        </script>
+    </body>
+</html>

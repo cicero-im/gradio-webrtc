@@ -1,0 +1,1631 @@
+<!doctype html>
+<html lang="pt-BR">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Esperança@jus.br | CNJ - Preenchimento de Solicitação</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
+    </head>
+    <body>
+        <div class="header">
+            <h1>Esperança@jus.br | CNJ</h1>
+            <p>Preenchimento Inteligente de Solicitação • Vamos preencher juntos através de conversação!</p>
+        </div>
+
+        <!-- Control buttons moved to top -->
+        <div id="top-controls" class="top-controls">
+            <button id="connectButton" class="control-button connect-button">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path
+                        d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"
+                    />
+                </svg>
+                <span id="connectButtonText">Conectar</span>
+            </button>
+
+            <!-- Add these missing buttons -->
+            <button id="start" class="control-button">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path d="M8 5v14l11-7z" />
+                </svg>
+                <span>Iniciar</span>
+            </button>
+
+            <button id="stop" class="control-button" style="display: none">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path d="M6 6h12v12H6z" />
+                </svg>
+                <span>Parar</span>
+            </button>
+
+            <button id="speaker-toggle" class="control-button">
+                <svg class="icon" id="speaker-icon" viewBox="0 0 24 24">
+                    <path
+                        d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"
+                    />
+                </svg>
+                <span>Alto-falante</span>
+            </button>
+
+            <button id="mic-toggle" class="control-button">
+                <svg class="icon" id="mic-icon" viewBox="0 0 24 24">
+                    <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z" />
+                    <path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z" />
+                </svg>
+                <span>Microfone</span>
+            </button>
+
+            <button id="pushToTalkButton" class="control-button push-to-talk-button" style="display: none">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z" />
+                    <path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z" />
+                </svg>
+                <span>Aperte e segure!</span>
+            </button>
+            <button id="voiceStartButton" class="btn-secondary" onclick="startCapture()" style="display: none">
+                🎤 Iniciar Chat por Voz
+            </button>
+            <button id="voiceStopButton" class="btn-danger" onclick="stopCapture()" style="display: none">⏹️ Parar Chat por Voz</button>
+            <div id="connectionStatus" class="connection-status">
+                <span class="status-dot"></span>
+                <span id="statusText">Desconectado</span>
+            </div>
+        </div>
+
+        <div id="formContainer">
+            <h2>📋 Campos do Formulário</h2>
+            <div class="summary-stats">
+                <div class="stat-card">
+                    <div class="stat-number total-count" id="totalFields">0</div>
+                    <div class="stat-label">Total de Campos</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number filled-count" id="filledFields">0</div>
+                    <div class="stat-label">Campos Preenchidos</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number empty-count" id="emptyFields">0</div>
+                    <div class="stat-label">Campos Pendentes</div>
+                </div>
+            </div>
+            <div id="form-fields-container">
+                <p style="color: var(--secondary-text); opacity: 0.8; text-align: center">
+                    Os campos do formulário aparecerão aqui após iniciar a chamada.
+                </p>
+            </div>
+            <button id="exportPdfButton" class="export-btn-prominent" style="display: none">📄 Exportar Formulário para PDF</button>
+        </div>
+
+        <div id="app-container">
+            <div id="chat-container" class="chat-container">
+                <div id="welcome-state" class="welcome-state">
+                    <div id="status" class="status">Pronto para começar.</div>
+                    <div id="welcome-message">
+                        <h3>Conversa</h3>
+                        <p>Clique no botão "Conectar" acima para iniciar.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            // Push-to-Talk Implementation for Esperança@jus.br | CNJ
+            console.log("[INIT] Starting Esperança@jus.br | CNJ - Push-to-Talk Frontend");
+
+            // Constants
+            const TARGET_SAMPLE_RATE = 16000;
+            const OUTPUT_SAMPLE_RATE = 24000;
+            const AUTO_SCROLL_THRESHOLD = 100;
+            const PING_INTERVAL = 5000;
+            const RECONNECT_TIMEOUT = 3000;
+            const INITIAL_MESSAGE = "Você poderia me ajudar aqui com o site do CNJ?";
+
+            // DOM Elements
+            const statusEl = document.getElementById("status");
+            const chatContainer = document.getElementById("chat-container");
+            const formFieldsContainer = document.getElementById("form-fields-container");
+            const exportPdfButton = document.getElementById("exportPdfButton");
+            const connectButton = document.getElementById("connectButton");
+            const connectButtonText = document.getElementById("connectButtonText");
+            const pushToTalkButton = document.getElementById("pushToTalkButton");
+            const statusText = document.getElementById("statusText");
+            const statusDot = document.querySelector(".status-dot");
+
+            // State variables
+            let ws = null;
+            let mediaStream = null;
+            let audioContext = null;
+            let processor = null;
+            let pingInterval = null;
+            let lastPongTime = Date.now();
+            let isConnecting = false;
+            let isConnected = false;
+            let isUserNearBottom = true;
+
+            // Push-to-talk specific variables
+            let isRecording = false;
+            let recordedChunks = [];
+            let audioInitialized = false;
+
+            // Chat state
+            let currentSpeaker = null;
+            let turnCounter = 0;
+            let currentUserMessageId = null;
+            let currentAssistantMessageId = null;
+            let currentUserText = "";
+            let currentAssistantText = "";
+
+            // Playback state
+            let playbackContext = null;
+            const audioQueue = [];
+            let isPlaying = false;
+            let currentSource = null;
+
+            // Enhanced form state management
+            let activeFormData = {};
+            let formUpdateQueue = [];
+            let isProcessingUpdates = false;
+            let formStateVersion = 0;
+            let pendingUpdates = new Map();
+
+            let isSpeakerMuted = false;
+            let isMicMuted = false;
+            let isPlaybackActive = false;
+
+            function start() {
+                console.log("Start function called");
+                connect();
+            }
+
+            function stop() {
+                console.log("Stop function called");
+                disconnect();
+            }
+
+            // --- FORM MANAGEMENT FUNCTIONS ---
+
+            function validateFormFieldUpdate(key, value) {
+                if (!activeFormData[key]) return false;
+
+                const field = activeFormData[key];
+
+                // Basic validation - can be extended based on field requirements
+                if (field.required && (!value || String(value).trim() === "")) {
+                    return false;
+                }
+
+                // Length validation if specified
+                if (field.maxLength && String(value).length > field.maxLength) {
+                    return false;
+                }
+
+                // Pattern validation if specified
+                if (field.pattern && !new RegExp(field.pattern).test(String(value))) {
+                    return false;
+                }
+
+                return true;
+            }
+
+            function updateSingleField(payload) {
+                if (!payload || !payload.key) {
+                    console.warn("Invalid payload for form field update:", payload);
+                    return false;
+                }
+
+                const startTime = performance.now();
+
+                try {
+                    const valueEl = document.getElementById(`value-${payload.key}`);
+                    if (!valueEl) {
+                        console.error(`Form field element not found for key: ${payload.key}`);
+                        return false;
+                    }
+
+                    // Store previous value for potential rollback
+                    const previousValue = valueEl.textContent;
+                    const card = valueEl.closest(".form-card");
+
+                    if (!card) {
+                        console.error(`Form card not found for key: ${payload.key}`);
+                        return false;
+                    }
+
+                    // Add visual feedback for update
+                    card.classList.add("updating");
+
+                    // Update the display value
+                    const newValue = payload.value || "(vazio)";
+                    valueEl.textContent = newValue;
+
+                    // Update visual state
+                    const isEmpty = !payload.value || String(payload.value).trim() === "" || String(payload.value).trim() === "(vazio)";
+                    card.classList.toggle("empty", isEmpty);
+                    card.classList.toggle("filled", !isEmpty);
+
+                    // Update local state with validation
+                    if (activeFormData[payload.key]) {
+                        const oldValue = activeFormData[payload.key].value;
+                        activeFormData[payload.key].value = payload.value;
+
+                        // Validate the update
+                        if (validateFormFieldUpdate(payload.key, payload.value)) {
+                            updateFormStats(activeFormData);
+                            formStateVersion++;
+
+                            // Remove visual feedback after successful update
+                            setTimeout(() => {
+                                card.classList.remove("updating");
+                                card.classList.add("updated");
+                                setTimeout(() => card.classList.remove("updated"), 1000);
+                            }, 100);
+
+                            console.log(
+                                `Form field ${payload.key} updated successfully in ${(performance.now() - startTime).toFixed(2)}ms`,
+                            );
+                            saveFormState(); // Auto-save after successful update
+                            return true;
+                        } else {
+                            // Rollback on validation failure
+                            activeFormData[payload.key].value = oldValue;
+                            valueEl.textContent = oldValue || "(vazio)";
+                            card.classList.remove("updating");
+                            card.classList.add("update-error");
+                            setTimeout(() => card.classList.remove("update-error"), 2000);
+
+                            console.error(`Validation failed for field ${payload.key}:`, payload.value);
+                            return false;
+                        }
+                    } else {
+                        console.error(`Field ${payload.key} not found in activeFormData`);
+                        // Rollback UI changes
+                        valueEl.textContent = previousValue;
+                        card.classList.remove("updating");
+                        return false;
+                    }
+                } catch (error) {
+                    console.error(`Error updating form field ${payload.key}:`, error);
+
+                    // Remove loading state and show error
+                    const card = document.querySelector(`[data-key="${payload.key}"]`);
+                    if (card) {
+                        card.classList.remove("updating");
+                        card.classList.add("update-error");
+                        setTimeout(() => card.classList.remove("update-error"), 2000);
+                    }
+                    return false;
+                }
+            }
+
+            function renderForm(formData) {
+                // Show loading state
+                formFieldsContainer.classList.add("loading");
+
+                try {
+                    activeFormData = { ...formData }; // Create a copy to avoid reference issues
+                    formFieldsContainer.innerHTML = ""; // Clear previous content
+
+                    if (Object.keys(formData).length === 0) {
+                        formFieldsContainer.innerHTML =
+                            '<p style="color: var(--secondary-text); opacity: 0.8; text-align: center;">Nenhum campo de formulário carregado.</p>';
+                        exportPdfButton.style.display = "none";
+                        updateFormStats({});
+                        return;
+                    }
+
+                    // Create document fragment for efficient DOM manipulation
+                    const fragment = document.createDocumentFragment();
+
+                    Object.keys(formData).forEach((key, index) => {
+                        const item = formData[key];
+                        const card = document.createElement("div");
+                        card.className = "form-card";
+                        card.setAttribute("data-key", key);
+                        card.addEventListener("click", () => handleFormCardClick(key));
+
+                        const isEmpty = !item.value || String(item.value).trim() === "" || String(item.value).trim() === "(vazio)";
+                        card.classList.toggle("empty", isEmpty);
+                        card.classList.toggle("filled", !isEmpty);
+
+                        card.innerHTML = `
+                        <h4>${item.descricao || "Sem descrição"}</h4>
+                        <div class="value-container">
+                            <span class="value-label">Valor:</span>
+                            <span class="value-text" id="value-${key}">${item.value || "(vazio)"}</span>
+                        </div>
+                        ${item.text_precedente ? `<div class="precedent">${item.text_precedente}</div>` : ""}
+                    `;
+
+                        // Add staggered animation for better UX
+                        card.style.animationDelay = `${index * 50}ms`;
+                        card.classList.add("card-enter");
+
+                        fragment.appendChild(card);
+                    });
+
+                    formFieldsContainer.appendChild(fragment);
+                    updateFormStats(activeFormData);
+                    exportPdfButton.style.display = "block";
+                    formStateVersion++;
+
+                    console.log(`Form rendered with ${Object.keys(formData).length} fields`);
+                    saveFormState(); // Auto-save after rendering
+                } catch (error) {
+                    console.error("Error rendering form:", error);
+                    formFieldsContainer.innerHTML = '<p style="color: var(--jus-error);">Erro ao renderizar formulário.</p>';
+                } finally {
+                    // Remove loading state
+                    formFieldsContainer.classList.remove("loading");
+                }
+            }
+
+            function updateFormStats(formData) {
+                const totalFields = Object.keys(formData).length;
+                const filledFields = Object.values(formData).filter(
+                    (item) => item.value && String(item.value).trim() !== "" && String(item.value).trim() !== "(vazio)",
+                ).length;
+                const emptyFields = totalFields - filledFields;
+                const completionPercentage = totalFields > 0 ? Math.round((filledFields / totalFields) * 100) : 0;
+
+                // Update existing elements
+                document.getElementById("totalFields").textContent = totalFields;
+                document.getElementById("filledFields").textContent = filledFields;
+                document.getElementById("emptyFields").textContent = emptyFields;
+
+                // Add completion percentage if element exists
+                const completionEl = document.getElementById("completionPercentage");
+                if (completionEl) {
+                    completionEl.textContent = `${completionPercentage}%`;
+                    completionEl.className = `completion-badge ${completionPercentage === 100 ? "complete" : completionPercentage > 70 ? "high" : completionPercentage > 30 ? "medium" : "low"}`;
+                }
+            }
+
+            function handleFormCardClick(key) {
+                document.querySelectorAll(".form-card").forEach((card) => card.classList.remove("selected"));
+                const clickedCard = document.querySelector(`[data-key="${key}"]`);
+                if (clickedCard) {
+                    clickedCard.classList.add("selected");
+                }
+
+                if (ws && ws.readyState === WebSocket.OPEN) {
+                    const message = {
+                        type: "user_correction_request",
+                        payload: { key: key },
+                    };
+
+                    try {
+                        ws.send(JSON.stringify(message));
+                        setStatus(`Solicitando correção para: ${activeFormData[key]?.descricao || key}`);
+                        console.log("Sent correction request for field:", key);
+                    } catch (error) {
+                        console.error("Error sending correction request:", error);
+                        setStatus("Erro ao enviar solicitação de correção");
+                    }
+                } else {
+                    console.warn("WebSocket not connected - cannot send correction request");
+                    setStatus("Não conectado - reconecte para solicitar correções");
+                }
+            }
+
+            // Add update queuing system to prevent race conditions
+            function queueFormUpdate(updateFunction, updateId) {
+                const update = {
+                    id: updateId,
+                    function: updateFunction,
+                    timestamp: Date.now(),
+                    retries: 0,
+                };
+
+                formUpdateQueue.push(update);
+
+                if (!isProcessingUpdates) {
+                    processFormUpdateQueue();
+                }
+            }
+
+            async function processFormUpdateQueue() {
+                if (isProcessingUpdates || formUpdateQueue.length === 0) return;
+
+                isProcessingUpdates = true;
+
+                while (formUpdateQueue.length > 0) {
+                    const update = formUpdateQueue.shift();
+
+                    try {
+                        const success = await update.function();
+
+                        if (!success && update.retries < 3) {
+                            // Retry failed updates up to 3 times
+                            update.retries++;
+                            formUpdateQueue.unshift(update);
+                            await new Promise((resolve) => setTimeout(resolve, 100 * update.retries)); // Exponential backoff
+                        } else if (!success) {
+                            console.error(`Failed to process update ${update.id} after 3 retries`);
+                        }
+                    } catch (error) {
+                        console.error(`Error processing update ${update.id}:`, error);
+                    }
+
+                    // Small delay to prevent blocking the main thread
+                    await new Promise((resolve) => setTimeout(resolve, 10));
+                }
+
+                isProcessingUpdates = false;
+            }
+
+            // State persistence and recovery
+            function saveFormState() {
+                try {
+                    const formState = {
+                        data: activeFormData,
+                        version: formStateVersion,
+                        timestamp: Date.now(),
+                    };
+                    localStorage.setItem("jusbrFormState", JSON.stringify(formState));
+                } catch (e) {
+                    console.error("Error saving form state:", e);
+                }
+            }
+
+            function loadFormState() {
+                try {
+                    const savedState = localStorage.getItem("jusbrFormState");
+                    if (savedState) {
+                        const state = JSON.parse(savedState);
+                        // Only restore if the saved state is recent (less than 1 hour old)
+                        if (Date.now() - state.timestamp < 3600000) {
+                            activeFormData = state.data;
+                            formStateVersion = state.version;
+                            renderForm(activeFormData);
+                            return true;
+                        }
+                    }
+                } catch (e) {
+                    console.error("Error loading form state:", e);
+                }
+                return false;
+            }
+
+            async function fetchAndRenderForm() {
+                try {
+                    const response = await fetch("/get_form_data");
+                    if (response.ok) {
+                        const formData = await response.json();
+                        renderForm(formData);
+                        console.log("Form data fetched and rendered successfully");
+                    } else {
+                        const errorText = await response.text();
+                        console.error("Failed to fetch form data:", response.status, errorText);
+                        formFieldsContainer.innerHTML = `<p style="color: var(--jus-error);">Falha ao carregar dados do formulário: ${response.statusText}</p>`;
+                        updateFormStats({});
+                    }
+                } catch (error) {
+                    console.error("Network error fetching form data:", error);
+                    formFieldsContainer.innerHTML = `<p style="color: var(--jus-error);">Erro de rede ao carregar o formulário.</p>`;
+                    updateFormStats({});
+                }
+            }
+
+            async function exportFormToPdf() {
+                if (Object.keys(activeFormData).length === 0) {
+                    alert("Nenhum dado de formulário para exportar.");
+                    return;
+                }
+
+                try {
+                    setStatus("Exportando PDF...");
+                    const response = await fetch("/export_pdf", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(activeFormData),
+                    });
+
+                    if (response.ok) {
+                        const blob = await response.blob();
+                        const url = window.URL.createObjectURL(blob);
+                        const a = document.createElement("a");
+                        a.style.display = "none";
+                        a.href = url;
+                        a.download = "formulario_exportado.pdf";
+                        document.body.appendChild(a);
+                        a.click();
+                        window.URL.revokeObjectURL(url);
+                        a.remove();
+                        setStatus("PDF exportado com sucesso!");
+                    } else {
+                        const errorText = await response.text();
+                        console.error("PDF export failed:", errorText);
+                        alert(`Erro ao exportar PDF: ${errorText}`);
+                    }
+                } catch (error) {
+                    console.error("Error exporting PDF:", error);
+                    alert(`Erro ao exportar PDF: ${error.message}`);
+                }
+            }
+
+            // --- WEBSOCKET MESSAGE HANDLING ---
+
+            function handleJsonMessage(msg) {
+                switch (msg.type) {
+                    case "pong":
+                        lastPongTime = Date.now();
+                        break;
+
+                    case "form_loaded":
+                    case "form_structure_updated":
+                        if (msg.payload) {
+                            console.log("Received form structure update:", Object.keys(msg.payload).length, "fields");
+                            queueFormUpdate(() => renderForm(msg.payload), "full_render");
+                        }
+                        break;
+
+                    case "update_field_from_ai":
+                        if (msg.payload && msg.payload.key) {
+                            console.log("Received field update:", msg.payload.key, "=", msg.payload.value);
+                            queueFormUpdate(() => updateSingleField(msg.payload), `field_${msg.payload.key}`);
+                        } else {
+                            console.warn("Invalid update_field_from_ai payload:", msg.payload);
+                        }
+                        break;
+
+                    case "input_transcript":
+                        handleTranscript(msg.text, "user", msg.is_final !== undefined ? msg.is_final : true);
+                        break;
+
+                    case "llm_transcript":
+                    case "audio_transcript":
+                        handleTranscript(msg.text, "assistant", msg.is_final !== undefined ? msg.is_final : true);
+                        break;
+
+                    case "turn_start":
+                        console.log("[MSG] Turn start:", msg.role);
+                        switchTurn(msg.role);
+                        break;
+
+                    case "interrupted":
+                        console.log("[MSG] Assistant interrupted");
+                        setStatus("Assistente interrompido");
+                        stopAndClearAudio();
+                        switchTurn("user");
+                        break;
+
+                    case "error":
+                        console.error("Server error:", msg.message);
+                        setStatus(`Erro do servidor: ${msg.message}`);
+                        break;
+
+                    case "turn_end":
+                        console.log("[MSG] Turn end:", msg.role);
+                        // Don't do anything drastic here - just log it
+                        // The turn has ended but the connection should continue
+                        if (msg.role === "model") {
+                            // Model finished speaking, user can now interact
+                            setStatus("Pronto para conversar! Use o botão 'Aperte e segure!'");
+                        }
+                        break;
+
+                    case "ping":
+                        // Server sent us a ping, respond with pong
+                        if (ws && ws.readyState === WebSocket.OPEN) {
+                            ws.send(JSON.stringify({ type: "pong" }));
+                        }
+                        break;
+
+                    case "backend_ready":
+                    case "gemini_setup_complete":
+                        console.log("[MSG] Backend is ready");
+                        setStatus("Assistente pronto! Use o botão 'Aperte e segure!' para falar");
+                        break;
+
+                    default:
+                        console.warn("Received unknown message type:", msg.type, msg);
+                }
+            }
+
+            // --- REST OF THE EXISTING FUNCTIONS (chat, audio, etc.) ---
+
+            async function startCapture() {
+                if (!socket || socket.readyState !== WebSocket.OPEN) {
+                    logMessage("WebSocket", "Not connected. Click 'Connect to Server' first.");
+                    return;
+                }
+                if (isCapturing) {
+                    logMessage("Audio", "Already capturing!");
+                    return;
+                }
+                isCapturing = true;
+                updateMicStatus(true);
+                logMessage("Audio", "Starting microphone capture...");
+                try {
+                    micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    logMessage("Audio", "Got microphone access");
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    logMessage("Audio", "Created AudioContext with sample rate:", audioCtx.sampleRate);
+                    // Create a media source from the mic stream
+                    const source = audioCtx.createMediaStreamSource(micStream);
+                    logMessage("Audio", "Created MediaStreamSource");
+                    // Create a ScriptProcessorNode
+                    const bufferSize = 1024; // You can adjust this
+                    const inputChannels = 1;
+                    const outputChannels = 1;
+                    scriptNode = audioCtx.createScriptProcessor(bufferSize, inputChannels, outputChannels);
+                    logMessage("Audio", "Created ScriptProcessorNode with buffer size:", bufferSize);
+                    scriptNode.onaudioprocess = (audioEvent) => {
+                        if (!isCapturing) return;
+                        // Get raw samples and resample to 16kHz
+                        const inputBuffer = audioEvent.inputBuffer.getChannelData(0);
+                        // Check if there's actual audio input (not just silence)
+                        const hasAudio = inputBuffer.some((sample) => Math.abs(sample) > 0.01); // Threshold for noise
+                        if (hasAudio) {
+                            clearScheduledAudio(); // Only clear when we detect actual audio input
+                        }
+                        const resampled = resampleAudio(inputBuffer, audioCtx.sampleRate, 16000);
+                        // Convert resampled audio to 16-bit PCM
+                        const pcm16 = floatTo16BitPCM(resampled);
+                        // Encode as base64 and send over WebSocket
+                        const bytes = new Uint8Array(pcm16.buffer);
+                        const b64 = btoa(String.fromCharCode(...bytes));
+                        const audioMsg = {
+                            type: "audio",
+                            payload: b64,
+                            seq: audioSeq++,
+                            config: {
+                                sampleRate: 16000,
+                                bitDepth: 16,
+                                channels: 1,
+                            },
+                        };
+                        logMessage("Audio", "Processing chunk. Seq:", audioMsg.seq);
+                        try {
+                            if (socket.readyState === WebSocket.OPEN) {
+                                socket.send(JSON.stringify(audioMsg));
+                            } else {
+                                logMessage("WebSocket", "Not open, stopping capture");
+                                stopCapture();
+                            }
+                        } catch (err) {
+                            logMessage("Error", "Failed to send audio:", err);
+                            stopCapture();
+                        }
+                    };
+                    // Connect the pipeline: mic -> script -> (optional) audioCtx.destination
+                    source.connect(scriptNode);
+                    logMessage("Audio", "Connected audio pipeline");
+                    logMessage("Audio", "Recording...");
+                } catch (err) {
+                    logMessage("Error", "Failed to get microphone access:", err);
+                    isCapturing = false;
+                }
+            }
+            function stopCapture() {
+                if (!isCapturing) return;
+                isCapturing = false;
+                updateMicStatus(false);
+                logMessage("Audio", "Stopped microphone capture");
+                if (scriptNode) {
+                    scriptNode.disconnect();
+                    scriptNode.onaudioprocess = null;
+                    scriptNode = null;
+                }
+                if (micStream) {
+                    // Stop all tracks
+                    micStream.getTracks().forEach((track) => track.stop());
+                    micStream = null;
+                }
+                if (audioCtx) {
+                    audioCtx.close();
+                    audioCtx = null;
+                }
+            }
+            function floatTo16BitPCM(floatSamples) {
+                // Convert an array of floats [-1, 1] to a Int16Array
+                const out = new Int16Array(floatSamples.length);
+                for (let i = 0; i < floatSamples.length; i++) {
+                    let s = Math.max(-1, Math.min(1, floatSamples[i]));
+                    // scale range
+                    s = s < 0 ? s * 0x8000 : s * 0x7fff;
+                    out[i] = s;
+                }
+                return out;
+            }
+            function resampleAudio(inputBuffer, fromRate, toRate) {
+                const ratio = toRate / fromRate;
+                const newLength = Math.round(inputBuffer.length * ratio);
+                const resampled = new Float32Array(newLength);
+                for (let i = 0; i < newLength; i++) {
+                    const index = Math.round(i / ratio);
+                    resampled[i] = inputBuffer[Math.min(index, inputBuffer.length - 1)];
+                }
+                return resampled;
+            }
+            function loadChatHistory() {
+                try {
+                    const savedMessages = localStorage.getItem("jusbrChatHistory");
+                    if (savedMessages) {
+                        const welcomeState = document.getElementById("welcome-state");
+                        chatContainer.innerHTML = savedMessages;
+                        if (welcomeState && !chatContainer.contains(welcomeState)) {
+                            chatContainer.prepend(welcomeState);
+                        }
+                        scrollToBottom(true);
+                    }
+                } catch (e) {
+                    console.error("Erro ao carregar o histórico do chat:", e);
+                }
+            }
+
+            function saveChatHistory() {
+                try {
+                    const welcomeState = document.getElementById("welcome-state");
+                    let tempWelcomeState = null;
+                    if (welcomeState && chatContainer.contains(welcomeState)) {
+                        tempWelcomeState = welcomeState.cloneNode(true);
+                        welcomeState.remove();
+                    }
+                    localStorage.setItem("jusbrChatHistory", chatContainer.innerHTML);
+                    if (tempWelcomeState && !chatContainer.contains(tempWelcomeState)) {
+                        chatContainer.prepend(tempWelcomeState);
+                    }
+                } catch (e) {
+                    console.error("Erro ao salvar o histórico do chat:", e);
+                }
+            }
+
+            function scrollToBottom(force = false) {
+                if (force || isUserNearBottom) {
+                    chatContainer.scrollTop = chatContainer.scrollHeight;
+                }
+            }
+
+            // --- CONNECTION MANAGEMENT ---
+
+            function updateConnectionUI(connected) {
+                console.log(`[UI] Updating connection UI - connected: ${connected}`);
+
+                if (connected) {
+                    connectButton.classList.add("disconnect-button");
+                    connectButtonText.textContent = "Desconectar";
+                    pushToTalkButton.style.display = "";
+                    statusText.textContent = "Conectado";
+                    statusDot.classList.add("connected");
+                } else {
+                    connectButton.classList.remove("disconnect-button");
+                    connectButtonText.textContent = "Conectar";
+                    pushToTalkButton.style.display = "none";
+                    statusText.textContent = "Desconectado";
+                    statusDot.classList.remove("connected");
+                }
+            }
+
+            function setStatus(message) {
+                console.log(`[STATUS] ${message}`);
+                if (message.includes("Conectando") || message.includes("Configurando") || message.includes("Reconectando")) {
+                    statusEl.innerHTML = `${message} <div class="loading-dots"><span></span><span></span><span></span></div>`;
+                } else {
+                    statusEl.textContent = message;
+                }
+                statusEl.style.display = "block";
+                const welcomeMsgEl = document.getElementById("welcome-message");
+                if (welcomeMsgEl) welcomeMsgEl.style.display = "none";
+            }
+
+            function connect() {
+                if (isConnecting || isConnected) {
+                    console.log("[CONNECT] Already connecting or connected");
+                    return;
+                }
+
+                console.log("[CONNECT] Starting connection process");
+                setStatus("Conectando ao servidor...");
+                resetSession();
+                connectWebSocket();
+            }
+
+            function disconnect() {
+                console.log("[DISCONNECT] Starting disconnection process");
+                setStatus("Desconectando...");
+
+                isConnected = false;
+
+                if (processor) {
+                    processor.disconnect();
+                    processor = null;
+                }
+
+                if (audioContext && audioContext.state !== "closed") {
+                    audioContext.close().catch((e) => console.warn("[AUDIO] Error closing input AudioContext:", e));
+                    audioContext = null;
+                }
+
+                if (playbackContext && playbackContext.state !== "closed") {
+                    playbackContext.close().catch((e) => console.warn("[AUDIO] Error closing playback AudioContext:", e));
+                    playbackContext = null;
+                }
+
+                if (mediaStream) {
+                    mediaStream.getTracks().forEach((t) => t.stop());
+                    mediaStream = null;
+                }
+
+                if (pingInterval) {
+                    clearInterval(pingInterval);
+                    pingInterval = null;
+                }
+
+                if (ws) {
+                    ws.onclose = null;
+                    ws.close();
+                    ws = null;
+                }
+
+                audioQueue.length = 0;
+                isPlaying = false;
+                audioInitialized = false;
+                recordedChunks = [];
+
+                updateConnectionUI(false);
+
+                if (chatContainer.querySelectorAll(".message").length === 0) {
+                    document.getElementById("welcome-state").style.display = "flex";
+                    const welcomeMsgEl = document.getElementById("welcome-message");
+                    if (welcomeMsgEl) welcomeMsgEl.style.display = "block";
+                }
+
+                setStatus("Desconectado");
+            }
+
+            function resetSession() {
+                console.log("[SESSION] Resetting session state");
+                currentSpeaker = null;
+                currentUserMessageId = null;
+                currentAssistantMessageId = null;
+                currentUserText = "";
+                currentAssistantText = "";
+            }
+
+            function connectWebSocket() {
+                if (isConnecting) {
+                    console.log("[WS] Already connecting, skipping");
+                    return;
+                }
+
+                isConnecting = true;
+                const wsProtocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+                const wsUrl = `${wsProtocol}//${window.location.host}/ws`;
+
+                console.log(`[WS] Connecting to ${wsUrl}`);
+                ws = new WebSocket(wsUrl);
+                ws.binaryType = "arraybuffer";
+
+                ws.onopen = async () => {
+                    console.log("[WS] Connection opened");
+                    setStatus("Conectado! Preparando...");
+                    isConnecting = false;
+                    isConnected = true;
+                    lastPongTime = Date.now();
+
+                    updateConnectionUI(true);
+
+                    // Fetch form data
+                    fetchAndRenderForm();
+
+                    // Send initial message after a short delay
+                    setTimeout(() => {
+                        console.log("[WS] Sending initial message");
+                        const initialMessageData = new TextEncoder().encode(INITIAL_MESSAGE);
+                        ws.send(initialMessageData);
+                        setStatus("Pronto para conversar! Use o botão 'Aperte e segure!'");
+                    }, 500);
+                };
+
+                ws.onclose = (event) => {
+                    console.log(`[WS] Connection closed: code=${event.code}, reason=${event.reason}, wasClean=${event.wasClean}`);
+                    setStatus("Conexão fechada");
+                    isConnecting = false;
+                    isConnected = false;
+
+                    if (pingInterval) {
+                        clearInterval(pingInterval);
+                        pingInterval = null;
+                    }
+
+                    updateConnectionUI(false);
+
+                    if (isConnected && !event.wasClean && event.code !== 1000) {
+                        setStatus("Conexão perdida. Reconectando em 3 segundos...");
+                        setTimeout(connectWebSocket, RECONNECT_TIMEOUT);
+                    }
+                };
+
+                ws.onerror = (err) => {
+                    console.error("[WS] WebSocket error:", err);
+                    setStatus("Erro de conexão");
+                    isConnecting = false;
+                };
+
+                ws.onmessage = (event) => {
+                    if (typeof event.data === "string") {
+                        try {
+                            handleJsonMessage(JSON.parse(event.data));
+                        } catch (e) {
+                            console.error("[WS] Error parsing JSON message:", e, "Raw data:", event.data);
+                        }
+                    } else if (event.data instanceof ArrayBuffer) {
+                        const view = new Uint8Array(event.data);
+                        if (view[0] === 0x01) {
+                            console.log("[WS] Received audio data:", view.length - 1, "bytes");
+                            queueAudio(view.slice(1));
+                        }
+                    }
+                };
+            }
+
+            function switchTurn(role) {
+                currentSpeaker = role;
+                if (role === "user") {
+                    currentUserMessageId = null;
+                    currentUserText = "";
+                } else {
+                    currentAssistantMessageId = null;
+                    currentAssistantText = "";
+                }
+            }
+
+            function handleTranscript(text, role, isFinal) {
+                if (!text && !isFinal) return;
+
+                console.log(`Transcript (${role}, final=${isFinal}): ${text}`);
+
+                // DOM manipulation is commented out to prevent displaying transcripts
+                /*
+                const isUser = role === "user";
+                let messageId = isUser ? currentUserMessageId : currentAssistantMessageId;
+                let currentText = isUser ? currentUserText : currentAssistantText;
+
+                if (!messageId || isFinal) {
+                    turnCounter++;
+                    messageId = `${role}-turn-${turnCounter}`;
+                    const messageEl = document.createElement("div");
+                    messageEl.id = messageId;
+                    messageEl.className = `message ${role}-message`;
+                    messageEl.dataset.role = isUser ? "Você" : "Assistente";
+                    chatContainer.appendChild(messageEl);
+                    document.getElementById("welcome-state").style.display = "none";
+
+                    currentText = text;
+                } else {
+                    currentText += text;
+                }
+
+                if (isUser) {
+                    currentUserMessageId = messageId;
+                    currentUserText = currentText;
+                } else {
+                    currentAssistantMessageId = messageId;
+                    currentAssistantText = currentText;
+                }
+
+                const messageEl = document.getElementById(messageId);
+                if (messageEl) {
+                    messageEl.textContent = currentText;
+                    // saveChatHistory(); // Depends on DOM elements
+                    // scrollToBottom(); // Depends on DOM elements
+                }
+                */
+            }
+
+            // --- PUSH-TO-TALK RECORDING ---
+
+            async function initializeAudio() {
+                if (audioInitialized) {
+                    console.log("[AUDIO] Already initialized");
+                    return true;
+                }
+
+                try {
+                    console.log("[AUDIO] Requesting microphone access...");
+                    mediaStream = await navigator.mediaDevices.getUserMedia({
+                        audio: {
+                            echoCancellation: true,
+                            noiseSuppression: true,
+                            autoGainControl: true,
+                        },
+                    });
+
+                    console.log("[AUDIO] Microphone access granted");
+                    audioInitialized = true;
+                    return true;
+                } catch (err) {
+                    console.error("[AUDIO] Failed to access microphone:", err);
+                    setStatus(`Erro: ${err.message}`);
+                    return false;
+                }
+            }
+
+            // Fixed Push-to-Talk recording functions with interrupt capability
+            async function startRecording() {
+                if (!isConnected || isRecording) {
+                    console.log("[RECORD] Cannot start - connected:", isConnected, "recording:", isRecording);
+                    return;
+                }
+
+                console.log("[RECORD] Starting recording...");
+
+                // IMPORTANT: If the model is currently speaking, interrupt it first
+                if (isPlaybackActive || audioQueue.length > 0) {
+                    console.log("[RECORD] Interrupting model playback");
+
+                    // Stop all audio playback immediately
+                    stopAndClearAudio();
+
+                    // Send interrupt signal to backend
+                    if (ws && ws.readyState === WebSocket.OPEN) {
+                        ws.send(JSON.stringify({ type: "interrupt" }));
+                    }
+
+                    // Small delay to ensure interrupt is processed
+                    await new Promise((resolve) => setTimeout(resolve, 100));
+                }
+
+                // Initialize audio if needed
+                if (!audioInitialized) {
+                    const success = await initializeAudio();
+                    if (!success) return;
+                }
+
+                try {
+                    // Create audio context WITHOUT specifying sample rate to use native rate
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    const nativeSampleRate = audioContext.sampleRate;
+                    console.log(`[RECORD] Native AudioContext sample rate: ${nativeSampleRate}Hz`);
+                    console.log(`[RECORD] Target sample rate for Gemini: ${TARGET_SAMPLE_RATE}Hz`);
+
+                    const sourceNode = audioContext.createMediaStreamSource(mediaStream);
+
+                    // Use a larger buffer size for better performance
+                    const bufferSize = 4096;
+                    processor = audioContext.createScriptProcessor(bufferSize, 1, 1);
+
+                    recordedChunks = [];
+                    isRecording = true;
+
+                    // Update UI
+                    pushToTalkButton.classList.add("recording");
+                    setStatus("Gravando... Solte para enviar");
+
+                    processor.onaudioprocess = (e) => {
+                        if (!isRecording) return;
+
+                        const inputData = e.inputBuffer.getChannelData(0);
+
+                        // Resample from native rate to 16000Hz
+                        const resampledData = resampleAudio(inputData, nativeSampleRate, TARGET_SAMPLE_RATE);
+
+                        // Convert to PCM16
+                        const pcmData = pcmEncoder(resampledData);
+                        recordedChunks.push(pcmData);
+                    };
+
+                    // Connect the audio nodes
+                    sourceNode.connect(processor);
+                    processor.connect(audioContext.destination);
+
+                    console.log("[RECORD] Recording started successfully");
+                } catch (err) {
+                    console.error("[RECORD] Error starting recording:", err);
+                    setStatus("Erro ao iniciar gravação");
+                    stopRecording();
+                }
+            }
+
+            function stopRecording() {
+                if (!isRecording) {
+                    console.log("[RECORD] Not recording, nothing to stop");
+                    return;
+                }
+
+                console.log("[RECORD] Stopping recording...");
+                isRecording = false;
+
+                // Update UI
+                pushToTalkButton.classList.remove("recording");
+
+                if (processor) {
+                    processor.disconnect();
+                    processor = null;
+                }
+
+                if (audioContext && audioContext.state !== "closed") {
+                    audioContext.close();
+                    audioContext = null;
+                }
+
+                // Send recorded audio
+                if (recordedChunks.length > 0 && ws && ws.readyState === WebSocket.OPEN) {
+                    console.log("[RECORD] Sending", recordedChunks.length, "chunks");
+                    setStatus("Enviando áudio...");
+
+                    // Combine all PCM chunks and prepend marker byte
+                    const totalLength = recordedChunks.reduce((acc, chunk) => acc + chunk.length, 0);
+                    const payload = new Uint8Array(totalLength + 1);
+                    payload[0] = 0x00; // marker for raw PCM from browser
+                    let offset = 1;
+                    for (const chunk of recordedChunks) {
+                        payload.set(chunk, offset);
+                        offset += chunk.length;
+                    }
+
+                    // Send the buffer as binary (ArrayBuffer) to the backend
+                    ws.send(payload.buffer);
+                    console.log("[RECORD] Sent", payload.length, "bytes of audio");
+                    setStatus("Processando...");
+                } else {
+                    console.log("[RECORD] No audio to send or WebSocket not connected");
+                    setStatus("Pronto");
+                }
+
+                recordedChunks = [];
+            }
+
+            // Enhanced stopAndClearAudio function with better state management
+            function stopAndClearAudio() {
+                console.log("[AUDIO] Stopping and clearing all audio");
+
+                if (currentSource) {
+                    try {
+                        currentSource.stop();
+                        currentSource.onended = null; // Remove event handler to prevent recursive calls
+                    } catch (e) {
+                        console.log("[AUDIO] Source already stopped:", e.message);
+                    }
+                    currentSource = null;
+                }
+
+                // Clear the audio queue
+                audioQueue.length = 0;
+
+                // Reset playback state
+                isPlaying = false;
+                isPlaybackActive = false;
+
+                console.log("[AUDIO] Audio cleared - queue length:", audioQueue.length, "isPlaying:", isPlaying);
+            }
+
+            // Update the playNextInQueue function to properly track playback state
+            function playNextInQueue() {
+                if (audioQueue.length === 0) {
+                    isPlaying = false;
+                    // Add a small delay before setting isPlaybackActive to false
+                    // This prevents race conditions with rapid stop/start cycles
+                    setTimeout(() => {
+                        if (!isPlaying && audioQueue.length === 0) {
+                            isPlaybackActive = false;
+                            console.log("[AUDIO] Playback complete - isPlaybackActive set to false");
+                        }
+                    }, 300);
+                    return;
+                }
+
+                isPlaying = true;
+                isPlaybackActive = true;
+                const bufferToPlay = audioQueue.shift();
+
+                try {
+                    if (!bufferToPlay || bufferToPlay.length === 0) {
+                        console.warn("[AUDIO] Invalid or empty buffer, skipping");
+                        setTimeout(playNextInQueue, 10);
+                        return;
+                    }
+
+                    if (playbackContext.state === "suspended") {
+                        playbackContext.resume().catch((e) => console.error("[AUDIO] Error resuming context:", e));
+                    }
+
+                    const source = playbackContext.createBufferSource();
+                    currentSource = source;
+                    source.buffer = bufferToPlay;
+
+                    const gainNode = playbackContext.createGain();
+                    gainNode.gain.value = isSpeakerMuted ? 0 : 1;
+                    source.connect(gainNode);
+                    gainNode.connect(playbackContext.destination);
+
+                    source.onended = () => {
+                        if (currentSource === source) {
+                            currentSource = null;
+                        }
+                        playNextInQueue();
+                    };
+
+                    source.start();
+                    console.log("[AUDIO] Playing buffer, remaining in queue:", audioQueue.length);
+                } catch (e) {
+                    console.error("[AUDIO] Error playing audio:", e);
+                    currentSource = null;
+                    setTimeout(playNextInQueue, 100);
+                }
+            }
+
+            // Update the WebSocket message handler to properly handle interrupts
+            function handleJsonMessage(msg) {
+                switch (msg.type) {
+                    case "pong":
+                        lastPongTime = Date.now();
+                        break;
+
+                    case "form_loaded":
+                    case "form_structure_updated":
+                        if (msg.payload) {
+                            console.log("Received form structure update:", Object.keys(msg.payload).length, "fields");
+                            queueFormUpdate(() => renderForm(msg.payload), "full_render");
+                        }
+                        break;
+
+                    case "update_field_from_ai":
+                        if (msg.payload && msg.payload.key) {
+                            console.log("Received field update:", msg.payload.key, "=", msg.payload.value);
+                            queueFormUpdate(() => updateSingleField(msg.payload), `field_${msg.payload.key}`);
+                        } else {
+                            console.warn("Invalid update_field_from_ai payload:", msg.payload);
+                        }
+                        break;
+
+                    case "input_transcript":
+                        handleTranscript(msg.text, "user", msg.is_final !== undefined ? msg.is_final : true);
+                        break;
+
+                    case "llm_transcript":
+                    case "audio_transcript":
+                        handleTranscript(msg.text, "assistant", msg.is_final !== undefined ? msg.is_final : true);
+                        break;
+
+                    case "turn_start":
+                        console.log("[MSG] Turn start:", msg.role);
+                        switchTurn(msg.role);
+
+                        // If turn switches to user while model was speaking, clear audio
+                        if (msg.role === "user" && isPlaybackActive) {
+                            console.log("[MSG] User turn started, stopping model audio");
+                            stopAndClearAudio();
+                        }
+                        break;
+
+                    case "interrupted":
+                        console.log("[MSG] Assistant interrupted");
+                        setStatus("Assistente interrompido");
+                        stopAndClearAudio();
+                        switchTurn("user");
+                        break;
+
+                    case "error":
+                        console.error("Server error:", msg.message);
+                        setStatus(`Erro do servidor: ${msg.message}`);
+                        break;
+
+                    case "audio":
+                        if (msg.payload) {
+                            // Decode base64 audio data
+                            const audioData = atob(msg.payload);
+                            const audioBytes = new Uint8Array(audioData.length);
+                            for (let i = 0; i < audioData.length; i++) {
+                                audioBytes[i] = audioData.charCodeAt(i);
+                            }
+                            console.log("[MSG] Received audio data:", audioBytes.length, "bytes");
+                            queueAudio(audioBytes);
+                        }
+                        break;
+
+                    default:
+                        console.warn("Received unknown message type:", msg.type, msg);
+                }
+            }
+
+            // Audio utilities
+            function pcmEncoder(inputFloat32Array) {
+                const buf = new ArrayBuffer(inputFloat32Array.length * 2);
+                const view = new DataView(buf);
+                for (let i = 0; i < inputFloat32Array.length; i++) {
+                    const s = Math.max(-1, Math.min(1, inputFloat32Array[i]));
+                    view.setInt16(i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+                }
+                return new Uint8Array(buf);
+            }
+
+            // Improved resampling function with better quality
+            function resampleAudio(inputBuffer, fromRate, toRate) {
+                if (fromRate === toRate) {
+                    return inputBuffer;
+                }
+
+                const sampleRateRatio = fromRate / toRate;
+                const newLength = Math.round(inputBuffer.length / sampleRateRatio);
+                const result = new Float32Array(newLength);
+
+                // Use linear interpolation for resampling
+                for (let i = 0; i < newLength; i++) {
+                    const position = i * sampleRateRatio;
+                    const index = Math.floor(position);
+                    const fraction = position - index;
+
+                    if (index + 1 < inputBuffer.length) {
+                        // Linear interpolation between samples
+                        result[i] = inputBuffer[index] * (1 - fraction) + inputBuffer[index + 1] * fraction;
+                    } else {
+                        // Use last sample if we're at the end
+                        result[i] = inputBuffer[inputBuffer.length - 1];
+                    }
+                }
+
+                return result;
+            }
+
+            function stopAndClearAudio() {
+                if (currentSource) {
+                    try {
+                        currentSource.stop();
+                    } catch (e) {
+                        /* ignore */
+                    }
+                    currentSource = null;
+                }
+                audioQueue.length = 0;
+                isPlaying = false;
+            }
+
+            function queueAudio(uint8Array) {
+                try {
+                    const audioBuffer = createAudioBufferFromPCM(uint8Array);
+                    if (audioBuffer) {
+                        audioQueue.push(audioBuffer);
+                        if (!isPlaying) {
+                            playNextInQueue();
+                        }
+                    }
+                } catch (e) {
+                    console.error("Erro ao enfileirar áudio:", e);
+                }
+            }
+
+            function createAudioBufferFromPCM(uint8Array) {
+                try {
+                    if (!playbackContext || playbackContext.state === "closed") {
+                        playbackContext = new AudioContext({ sampleRate: OUTPUT_SAMPLE_RATE });
+                    }
+                    if (!uint8Array || uint8Array.length < 2) return null;
+
+                    const audioBuffer = playbackContext.createBuffer(1, uint8Array.length / 2, OUTPUT_SAMPLE_RATE);
+                    const channel = audioBuffer.getChannelData(0);
+                    const dataView = new DataView(uint8Array.buffer);
+                    for (let i = 0; i < uint8Array.length / 2; i++) {
+                        channel[i] = dataView.getInt16(i * 2, true) / 32768.0;
+                    }
+                    return audioBuffer;
+                } catch (e) {
+                    console.error("Erro ao criar buffer de áudio a partir de PCM:", e);
+                    return null;
+                }
+            }
+
+            function playNextInQueue() {
+                if (audioQueue.length === 0) {
+                    isPlaying = false;
+                    setTimeout(() => {
+                        // Check isPlaying again in case new audio was queued during the timeout
+                        if (!isPlaying) {
+                            isPlaybackActive = false;
+                            console.log("isPlaybackActive set to false after delay (queue empty).");
+                        }
+                    }, 300); // 300ms delay to allow any echo to clear
+                    return;
+                }
+                isPlaying = true;
+                isPlaybackActive = true; // Set flag when playback starts
+                const bufferToPlay = audioQueue.shift();
+
+                try {
+                    if (!bufferToPlay || bufferToPlay.length === 0) {
+                        console.warn("Tentativa de reproduzir buffer inválido ou vazio.");
+                        setTimeout(playNextInQueue, 10);
+                        return;
+                    }
+                    if (playbackContext.state === "suspended") {
+                        playbackContext.resume().catch((e) => console.error("Error resuming playbackContext:", e));
+                    }
+
+                    const source = playbackContext.createBufferSource();
+                    currentSource = source;
+                    source.buffer = bufferToPlay;
+
+                    const gainNode = playbackContext.createGain();
+                    gainNode.gain.value = isSpeakerMuted ? 0 : 1;
+                    source.connect(gainNode);
+                    gainNode.connect(playbackContext.destination);
+
+                    source.onended = () => {
+                        if (currentSource === source) currentSource = null;
+                        playNextInQueue();
+                    };
+                    source.start();
+                } catch (e) {
+                    console.error("Erro ao reproduzir áudio:", e);
+                    currentSource = null;
+                    setTimeout(playNextInQueue, 100);
+                }
+            }
+
+            // Event listeners and initialization
+            chatContainer.addEventListener("scroll", () => {
+                const dist = chatContainer.scrollHeight - chatContainer.scrollTop - chatContainer.clientHeight;
+                isUserNearBottom = dist < AUTO_SCROLL_THRESHOLD;
+            });
+
+            const chatObserver = new MutationObserver(() => scrollToBottom());
+            chatObserver.observe(chatContainer, { childList: true, subtree: true });
+
+            document.addEventListener("DOMContentLoaded", () => {
+                fetchAndRenderForm();
+                loadChatHistory();
+                if (chatContainer.querySelectorAll(".message").length === 0) {
+                    document.getElementById("welcome-state").style.display = "flex";
+                } else {
+                    document.getElementById("welcome-state").style.display = "none";
+                }
+            });
+
+            // Button event listeners
+            // Remove these lines that reference non-existent elements:
+            // document.getElementById("start").onclick = start;
+            // document.getElementById("stop").onclick = stop;
+            document.getElementById("exportPdfButton").onclick = exportFormToPdf;
+
+            document.getElementById("speaker-toggle").onclick = function () {
+                isSpeakerMuted = !isSpeakerMuted;
+                this.classList.toggle("muted", isSpeakerMuted);
+                const icon = document.getElementById("speaker-icon");
+                icon.innerHTML = isSpeakerMuted
+                    ? '<path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>'
+                    : '<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>';
+            };
+
+            document.getElementById("mic-toggle").onclick = function () {
+                isMicMuted = !isMicMuted;
+                this.classList.toggle("muted", isMicMuted);
+                const icon = document.getElementById("mic-icon");
+                icon.innerHTML = isMicMuted
+                    ? '<path d="M19 11h-1.7c0 .74-.16 1.43-.43 2.05l1.23 1.23c.56-.98.9-2.09.9-3.28zm-4.02.17c0-.06.02-.11.02-.17V5c0-1.66-1.34-3-3-3S9 3.34 9 5v.18l5.98 5.99zM4.27 3L3 4.27l6.01 6.01V11c0 1.66 1.33 3 2.99 3 .22 0 .44-.03.65-.08l1.66 1.66c-.71.33-1.5.52-2.31.52-2.76 0-5.3-2.1-5.3-5.1H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c.91-.13 1.77-.45 2.54-.9L19.73 21 21 19.73 4.27 3z"/>'
+                    : '<path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/>';
+            };
+
+            // --- EVENT LISTENERS ---
+
+            // Connect/Disconnect button
+            connectButton.addEventListener("click", () => {
+                if (isConnected) {
+                    console.log("[BUTTON] Disconnect clicked");
+                    disconnect();
+                } else {
+                    console.log("[BUTTON] Connect clicked");
+                    connect();
+                }
+            });
+
+            // Push-to-talk button
+            let pushToTalkTimer = null;
+
+            // Mouse events
+            pushToTalkButton.addEventListener("mousedown", (e) => {
+                e.preventDefault();
+                console.log("[PTT] Mouse down");
+                startRecording();
+            });
+
+            pushToTalkButton.addEventListener("mouseup", (e) => {
+                e.preventDefault();
+                console.log("[PTT] Mouse up");
+                stopRecording();
+            });
+
+            pushToTalkButton.addEventListener("mouseleave", (e) => {
+                e.preventDefault();
+                if (isRecording) {
+                    console.log("[PTT] Mouse left button while recording");
+                    stopRecording();
+                }
+            });
+
+            // Touch events for mobile
+            pushToTalkButton.addEventListener("touchstart", (e) => {
+                e.preventDefault();
+                console.log("[PTT] Touch start");
+                startRecording();
+            });
+
+            pushToTalkButton.addEventListener("touchend", (e) => {
+                e.preventDefault();
+                console.log("[PTT] Touch end");
+                stopRecording();
+            });
+
+            pushToTalkButton.addEventListener("touchcancel", (e) => {
+                e.preventDefault();
+                if (isRecording) {
+                    console.log("[PTT] Touch cancelled while recording");
+                    stopRecording();
+                }
+            });
+
+            // Export PDF button
+            exportPdfButton.addEventListener("click", exportFormToPdf);
+
+            // Prevent context menu on push-to-talk button
+            pushToTalkButton.addEventListener("contextmenu", (e) => {
+                e.preventDefault();
+            });
+
+            // Auto-save form state periodically
+            setInterval(saveFormState, 30000); // Save every 30 seconds
+
+            // Log when page is fully loaded
+            console.log("[INIT] Page loaded and ready");
+
+            // CSS for visual feedback (add this to enhance the visual feedback)
+            const additionalCSS = `
+        .form-card.updating {
+            border: 2px solid #4caf50;
+            background-color: rgba(76, 175, 80, 0.1);
+            transform: scale(1.02);
+            transition: all 0.3s ease;
+        }
+
+        .form-card.updated {
+            border: 2px solid #4caf50;
+            box-shadow: 0 0 10px rgba(76, 175, 80, 0.3);
+            animation: successPulse 0.6s ease;
+        }
+
+        .form-card.update-error {
+            border: 2px solid #f44336;
+            background-color: rgba(244, 67, 54, 0.1);
+            animation: errorShake 0.6s ease;
+        }
+
+        .form-card.card-enter {
+            animation: slideInUp 0.4s ease forwards;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        #form-fields-container.loading {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        @keyframes successPulse {
+            0% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(76, 175, 80, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0); }
+        }
+
+        @keyframes errorShake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+
+        @keyframes slideInUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        `;
+
+            // Inject additional CSS
+            const styleEl = document.createElement("style");
+            styleEl.textContent = additionalCSS;
+            document.head.appendChild(styleEl);
+        </script>
+    </body>
+</html>

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="pt-BR">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Esperança@jus.br | CNJ - Preenchimento de Solicitação</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
+        <link rel="stylesheet" href="/static/styles.css" />
+    </head>
+    <body>
+        <!-- Hidden audio output element for WebRTC -->
+        <audio id="audio-output" style="display: none"></audio>
+        <div class="header">
+            <h1>Esperança@jus.br | CNJ</h1>
+            <p>Preenchimento Inteligente de Solicitação • Vamos preencher juntos através de conversação!</p>
+        </div>
+
+        <!-- Control buttons -->
+        <div id="top-controls" class="top-controls">
+            <button id="connectButton" class="control-button connect-button">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path
+                        d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"
+                    />
+                </svg>
+                <span id="connectButtonText">Conectar</span>
+            </button>
+
+            <button id="start" class="control-button hidden">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path d="M8 5v14l11-7z" />
+                </svg>
+                <span>Iniciar</span>
+            </button>
+
+            <button id="stop" class="control-button hidden">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path d="M6 6h12v12H6z" />
+                </svg>
+                <span>Parar</span>
+            </button>
+
+            <button id="speaker-toggle" class="control-button">
+                <svg class="icon" id="speaker-icon" viewBox="0 0 24 24">
+                    <path
+                        d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"
+                    />
+                </svg>
+                <span>Alto-falante</span>
+            </button>
+
+            <button id="mic-toggle" class="control-button">
+                <svg class="icon" id="mic-icon" viewBox="0 0 24 24">
+                    <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z" />
+                    <path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z" />
+                </svg>
+                <span>Microfone</span>
+            </button>
+
+            <button id="pushToTalkButton" class="control-button push-to-talk-button hidden">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z" />
+                    <path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z" />
+                </svg>
+                <span>Aperte e segure!</span>
+            </button>
+
+            <button id="voiceStartButton" class="btn-secondary hidden">🎤 Iniciar Chat por Voz</button>
+
+            <button id="voiceStopButton" class="btn-danger hidden">⏹️ Parar Chat por Voz</button>
+
+            <div id="connectionStatus" class="connection-status">
+                <span class="status-dot"></span>
+                <span id="statusText">Desconectado</span>
+            </div>
+        </div>
+
+        <!-- Form Container -->
+        <div id="formContainer">
+            <h2>📋 Campos do Formulário</h2>
+            <div class="summary-stats">
+                <div class="stat-card">
+                    <div class="stat-number total-count" id="totalFields">0</div>
+                    <div class="stat-label">Total de Campos</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number filled-count" id="filledFields">0</div>
+                    <div class="stat-label">Campos Preenchidos</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number empty-count" id="emptyFields">0</div>
+                    <div class="stat-label">Campos Pendentes</div>
+                </div>
+            </div>
+            <div id="form-fields-container">
+                <p class="placeholder-text">Os campos do formulário aparecerão aqui após iniciar a chamada.</p>
+            </div>
+            <button id="exportPdfButton" class="export-btn-prominent hidden">📄 Exportar Formulário para PDF</button>
+        </div>
+
+        <!-- Chat Container -->
+        <div id="app-container">
+            <div id="chat-container" class="chat-container">
+                <div id="welcome-state" class="welcome-state">
+                    <div id="status" class="status">Pronto para começar.</div>
+                    <div id="welcome-message">
+                        <h3>Conversa</h3>
+                        <p>Clique no botão "Conectar" acima para iniciar.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scripts -->
+        <script src="/static/script.js"></script>
+        <script src="/static/script-override.js"></script>
+        <script src="/static/ui.js"></script>
+        <script>
+            // RTC Configuration will be injected here by the server
+            window.RTC_CONFIG = __RTC_CONFIGURATION__;
+
+            // Log initialization
+            console.log("[INIT] Esperança@jus.br | CNJ - Realtime Form Filler initialized");
+            console.log("[CONFIG] RTC Configuration loaded:", window.RTC_CONFIG);
+        </script>
+    </body>
+</html>
