@@ -1,197 +1,241 @@
-<div style='text-align: center; margin-bottom: 1rem; display: flex; justify-content: center; align-items: center;'>
-    <h1 style='color: white; margin: 0;'>FastRTC</h1>
-    <img src='https://huggingface.co/datasets/freddyaboulton/bucket/resolve/main/fastrtc_logo_small.png'
-         alt="FastRTC Logo" 
-         style="margin-right: 10px;">
-</div>
-
-<div style="display: flex; flex-direction: row; justify-content: center">
-<img style="display: block; padding-right: 5px; height: 20px;" alt="Static Badge" src="https://img.shields.io/pypi/v/fastrtc"> 
-<a href="https://github.com/freddyaboulton/fastrtc" target="_blank"><img alt="Static Badge" src="https://img.shields.io/badge/github-white?logo=github&logoColor=black"></a><a href="https://fastrtc.org//" target="_blank"><img alt="Static Badge" src="https://img.shields.io/badge/Docs-ffcf40"></a>
-</div>
-</div>
-<div align="center">
-<strong>中文|<a href="./README_EN.md">English</a></strong>
-</div>
-
-本仓库是从原有的 fastrtc 仓库 fork 而来，主要增加了`video_chat`作为允许的入参，并默认开启，这个模式和原有的`modality="audio-video"`且`mode="send-receive"`的行为保持一致，但重写了 UI 部分，增加了更多的交互能力(更多的麦克风操作，同时展示本地视频信息），其视觉表现如下图。
-
-如果手动将`video_chat`参数设置为`False`，则其用法与原仓库保持一致 [https://github.com/freddyaboulton/fastrtc/](https://github.com/freddyaboulton/fastrtc)
-
-![picture-in-picture](docs/image.png)
-![side-by-side](docs/image2.png)
-
-## Configuration
-|参数|默认值|说明|
-|---|---|---|
-|video_chat|True|是否开启视频聊天功能|
-|avatar_type|''|端渲染数字人的类型，目前只支持'gs'|
-|avatar_ws_route|''|端渲染websocket连接路径|
-|avatar_assets_path|''|端渲染数字人的模型资源地址|
-
-
-## Installation
-
-```bash
-gradio cc install
-gradio cc build --no-generate-docs
-```
-
-```bash
-pip install dist/fastrtc-0.0.19.dev0-py3-none-any.whl
-```
-
-## Docs
-
-[https://fastrtc.org](https://fastrtc.org)
-
-## Examples
-
-使用时需要一个 handler 作为组件的入参，并实现类似以下代码：
-
-```python
-import asyncio
-import base64
-from io import BytesIO
-
-import gradio as gr
-import numpy as np
-from gradio_webrtc import (
-    AsyncAudioVideoStreamHandler,
-    WebRTC,
-    VideoEmitType,
-    AudioEmitType,
-)
-from PIL import Image
-
-
-def encode_audio(data: np.ndarray) -> dict:
-    """Encode Audio data to send to the server"""
-    return {"mime_type": "audio/pcm", "data": base64.b64encode(data.tobytes()).decode("UTF-8")}
-
-
-def encode_image(data: np.ndarray) -> dict:
-    with BytesIO() as output_bytes:
-        pil_image = Image.fromarray(data)
-        pil_image.save(output_bytes, "JPEG")
-        bytes_data = output_bytes.getvalue()
-    base64_str = str(base64.b64encode(bytes_data), "utf-8")
-    return {"mime_type": "image/jpeg", "data": base64_str}
-
-
-class VideoChatHandler(AsyncAudioVideoStreamHandler):
-    def __init__(
-        self, expected_layout="mono", output_sample_rate=24000, output_frame_size=480
-    ) -> None:
-        super().__init__(
-            expected_layout,
-            output_sample_rate,
-            output_frame_size,
-            input_sample_rate=24000,
-        )
-        self.audio_queue = asyncio.Queue()
-        self.video_queue = asyncio.Queue()
-        self.quit = asyncio.Event()
-        self.session = None
-        self.last_frame_time = 0
-
-    def copy(self) -> "VideoChatHandler":
-        return VideoChatHandler(
-            expected_layout=self.expected_layout,
-            output_sample_rate=self.output_sample_rate,
-            output_frame_size=self.output_frame_size,
-        )
-
-    #处理客户端上传的视频数据
-    async def video_receive(self, frame: np.ndarray):
-        newFrame = np.array(frame)
-        newFrame[0:, :, 0] = 255 - newFrame[0:, :, 0]
-        self.video_queue.put_nowait(newFrame)
-
-    #准备服务端下发的视频数据
-    async def video_emit(self) -> VideoEmitType:
-        return await self.video_queue.get()
-
-    #处理客户端上传的音频数据
-    async def receive(self, frame: tuple[int, np.ndarray]) -> None:
-        frame_size, array = frame
-        self.audio_queue.put_nowait(array)
-
-    #准备服务端下发的音频数据
-    async def emit(self) -> AudioEmitType:
-        if not self.args_set.is_set():
-            await self.wait_for_args()
-        array = await self.audio_queue.get()
-        return (self.output_sample_rate, array)
-
-    def shutdown(self) -> None:
-        self.quit.set()
-        self.connection = None
-        self.args_set.clear()
-        self.quit.clear()
-
-
-
-css = """
-footer {
-	display: none !important;
-}
-"""
-
-with gr.Blocks(css=css) as demo:
-        webrtc = WebRTC(
-            label="Video Chat",
-            modality="audio-video",
-            mode="send-receive",
-            video_chat=True,
-            elem_id="video-source",
-        )
-        webrtc.stream(
-            VideoChatHandler(),
-            inputs=[webrtc],
-            outputs=[webrtc],
-            time_limit=150,
-            concurrency_limit=2,
-        )
-
-
-if __name__ == "__main__":
-    demo.launch()
-
-```
-
-## Deployment
-
-在云环境中部署（例如 huggingface，EC2 等）时，您需要设置转向服务器以中继 WEBRTC 流量。
-最简单的方法是使用 Twilio 之类的服务。国内部署需要寻找适合的替代方案。
-
-```python
-from twilio.rest import Client
-import os
-
-account_sid = os.environ.get("TWILIO_ACCOUNT_SID")
-auth_token = os.environ.get("TWILIO_AUTH_TOKEN")
-
-client = Client(account_sid, auth_token)
-
-token = client.tokens.create()
-
-rtc_configuration = {
-    "iceServers": token.ice_servers,
-    "iceTransportPolicy": "relay",
-}
-
-with gr.Blocks() as demo:
-    ...
-    rtc = WebRTC(rtc_configuration=rtc_configuration, ...)
-    ...
-```
-
-## Contributors
-
-[csxh47](https://github.com/xhup)
-[bingochaos](https://github.com/bingochaos)
-[sudowind](https://github.com/sudowind)
-[emililykimura](https://github.com/emililykimura)
-[Tony](https://github.com/raidios)
-[Cheng Gang](https://github.com/lovepope)
+        let peerConnection;
+        let webrtc_id;
+        let isMuted = false;
+        const audioOutput = document.getElementById('audio-output');
+        const startButton = document.getElementById('start-button');
+        const chatMessages = document.getElementById('chat-messages');
+        let audioLevel = 0;
+        let animationFrame;
+        let audioContext, analyser, audioSource;
+        // SVG Icons
+        const micIconSVG = `
+            <svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                <line x1="12" y1="19" x2="12" y2="23"></line>
+                <line x1="8" y1="23" x2="16" y2="23"></line>
+            </svg>`;
+        const micMutedIconSVG = `
+            <svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                <line x1="12" y1="19" x2="12" y2="23"></line>
+                <line x1="8" y1="23" x2="16" y2="23"></line>
+                <line x1="1" y1="1" x2="23" y2="23"></line>
+            </svg>`;
+        function updateButtonState() {
+            const button = document.getElementById('start-button');
+            // Clear previous content
+            button.innerHTML = '';
+            if (peerConnection && (peerConnection.connectionState === 'connecting' || peerConnection.connectionState === 'new')) {
+                const spinner = document.createElement('div');
+                spinner.className = 'spinner';
+                const text = document.createElement('span');
+                text.textContent = 'Connecting...';
+                button.appendChild(spinner);
+                button.appendChild(text);
+            } else if (peerConnection && peerConnection.connectionState === 'connected') {
+                // Create pulse circle
+                const pulseCircle = document.createElement('div');
+                pulseCircle.className = 'pulse-circle';
+                // Create mic icon
+                const micIcon = document.createElement('div');
+                micIcon.className = 'mute-toggle';
+                micIcon.innerHTML = isMuted ? micMutedIconSVG : micIconSVG;
+                micIcon.addEventListener('click', toggleMute);
+                // Create text
+                const text = document.createElement('span');
+                text.textContent = 'Stop Conversation';
+                // Add elements in correct order
+                button.appendChild(pulseCircle);
+                button.appendChild(micIcon);
+                button.appendChild(text);
+            } else {
+                const text = document.createElement('span');
+                text.textContent = 'Start Conversation';
+                button.appendChild(text);
+            }
+        }
+        function toggleMute(event) {
+            event.stopPropagation();
+            if (!peerConnection || peerConnection.connectionState !== 'connected') return;
+            isMuted = !isMuted;
+            console.log("Mute toggled:", isMuted);
+            peerConnection.getSenders().forEach(sender => {
+                if (sender.track && sender.track.kind === 'audio') {
+                    sender.track.enabled = !isMuted;
+                    console.log(`Audio track ${sender.track.id} enabled: ${!isMuted}`);
+                }
+            });
+            updateButtonState();
+        }
+        function setupAudioVisualization(stream) {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            analyser = audioContext.createAnalyser();
+            audioSource = audioContext.createMediaStreamSource(stream);
+            audioSource.connect(analyser);
+            analyser.fftSize = 64;
+            const dataArray = new Uint8Array(analyser.frequencyBinCount);
+            function updateAudioLevel() {
+                analyser.getByteFrequencyData(dataArray);
+                const average = Array.from(dataArray).reduce((a, b) => a + b, 0) / dataArray.length;
+                audioLevel = average / 255;
+                // Update CSS variable instead of rebuilding the button
+                const pulseCircle = document.querySelector('.pulse-circle');
+                if (pulseCircle) {
+                    pulseCircle.style.setProperty('--audio-level', 1 + audioLevel);
+                }
+                animationFrame = requestAnimationFrame(updateAudioLevel);
+            }
+            updateAudioLevel();
+        }
+        function showError(message) {
+            const toast = document.getElementById('error-toast');
+            toast.textContent = message;
+            toast.style.display = 'block';
+            // Hide toast after 5 seconds
+            setTimeout(() => {
+                toast.style.display = 'none';
+            }, 5000);
+        }
+        async function setupWebRTC() {
+            isConnecting = true;
+            const config = __RTC_CONFIGURATION__;
+            peerConnection = new RTCPeerConnection(config);
+            const timeoutId = setTimeout(() => {
+                const toast = document.getElementById('error-toast');
+                toast.textContent = "Connection is taking longer than usual. Are you on a VPN?";
+                toast.className = 'toast warning';
+                toast.style.display = 'block';
+                // Hide warning after 5 seconds
+                setTimeout(() => {
+                    toast.style.display = 'none';
+                }, 5000);
+            }, 5000);
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    audio: true
+                });
+                setupAudioVisualization(stream);
+                stream.getTracks().forEach(track => {
+                    peerConnection.addTrack(track, stream);
+                });
+                peerConnection.addEventListener('track', (evt) => {
+                    if (audioOutput.srcObject !== evt.streams[0]) {
+                        audioOutput.srcObject = evt.streams[0];
+                        audioOutput.play();
+                    }
+                });
+                peerConnection.onicecandidate = ({ candidate }) => {
+                    if (candidate) {
+                        console.debug("Sending ICE candidate", candidate);
+                        fetch('/webrtc/offer', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                candidate: candidate.toJSON(),
+                                webrtc_id: webrtc_id,
+                                type: "ice-candidate",
+                            })
+                        })
+                    }
+                };
+                const dataChannel = peerConnection.createDataChannel('text');
+                dataChannel.onmessage = (event) => {
+                    const eventJson = JSON.parse(event.data);
+                    if (eventJson.type === "error") {
+                        showError(eventJson.message);
+                    }
+                };
+                const offer = await peerConnection.createOffer();
+                await peerConnection.setLocalDescription(offer);
+                peerConnection.addEventListener('connectionstatechange', () => {
+                    console.log('connectionstatechange', peerConnection.connectionState);
+                    if (peerConnection.connectionState === 'connected') {
+                        clearTimeout(timeoutId);
+                        const toast = document.getElementById('error-toast');
+                        toast.style.display = 'none';
+                    }
+                    updateButtonState();
+                });
+                webrtc_id = Math.random().toString(36).substring(7);
+                const response = await fetch('/webrtc/offer', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        sdp: peerConnection.localDescription.sdp,
+                        type: peerConnection.localDescription.type,
+                        webrtc_id: webrtc_id
+                    })
+                });
+                const serverResponse = await response.json();
+                if (serverResponse.status === 'failed') {
+                    showError(serverResponse.meta.error === 'concurrency_limit_reached'
+                        ? `Too many connections. Maximum limit is ${serverResponse.meta.limit}`
+                        : serverResponse.meta.error);
+                    stop();
+                    return;
+                }
+                await peerConnection.setRemoteDescription(serverResponse);
+                const eventSource = new EventSource('/outputs?webrtc_id=' + webrtc_id);
+                eventSource.addEventListener("output", (event) => {
+                    const eventJson = JSON.parse(event.data);
+                    addMessage(eventJson.role, eventJson.content);
+                });
+            } catch (err) {
+                clearTimeout(timeoutId);
+                console.error('Error setting up WebRTC:', err);
+                showError('Failed to establish connection. Please try again.');
+                stop();
+            }
+        }
+        function addMessage(role, content) {
+            const messageDiv = document.createElement('div');
+            messageDiv.classList.add('message', role);
+            messageDiv.textContent = content;
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+        function stop() {
+            if (animationFrame) {
+                cancelAnimationFrame(animationFrame);
+            }
+            if (audioContext) {
+                audioContext.close();
+                audioContext = null;
+                analyser = null;
+                audioSource = null;
+            }
+            if (peerConnection) {
+                if (peerConnection.getTransceivers) {
+                    peerConnection.getTransceivers().forEach(transceiver => {
+                        if (transceiver.stop) {
+                            transceiver.stop();
+                        }
+                    });
+                }
+                if (peerConnection.getSenders) {
+                    peerConnection.getSenders().forEach(sender => {
+                        if (sender.track && sender.track.stop) sender.track.stop();
+                    });
+                }
+                console.log('closing');
+                peerConnection.close();
+            }
+            updateButtonState();
+            audioLevel = 0;
+        }
+        startButton.addEventListener('click', (event) => {
+            // Skip if clicking the mute toggle
+            if (event.target.closest('.mute-toggle')) {
+                return;
+            }
+            console.log('clicked');
+            console.log(peerConnection, peerConnection?.connectionState);
+            if (!peerConnection || peerConnection.connectionState !== 'connected') {
+                setupWebRTC();
+            } else {
+                console.log('stopping');
+                stop();
+            }
+        });
