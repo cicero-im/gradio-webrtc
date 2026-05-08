@@ -17,7 +17,7 @@ weasyprint>=61.0
 
 # Additional dependencies that might be needed
 aiofiles>=23.0.0
-python-multipart>=0.0.6
+python-multipart>=0.0.27
 
 # Optional: For better performance
 orjson>=3.9.0
